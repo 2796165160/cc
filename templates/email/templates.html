@@ -1,0 +1,685 @@
+{% extends "base.html" %}
+
+{% block title %}邮件触达 - 企业线索挖掘管理平台{% endblock %}
+{% block breadcrumb %}邮件触达{% endblock %}
+
+{% block content %}
+<div x-data="emailApp()" class="animate-fade-in-up">
+    <!-- Tab 切换 -->
+    <div class="flex items-center gap-2 mb-5">
+        <button @click="activeTab = 'templates'" class="tab-btn" :class="activeTab === 'templates' ? 'active' : ''">
+            <svg class="w-4 h-4 inline-block mr-1.5 -mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            邮件模板
+        </button>
+        <button @click="activeTab = 'send'; loadLeadsWithEmail();" class="tab-btn" :class="activeTab === 'send' ? 'active' : ''">
+            <svg class="w-4 h-4 inline-block mr-1.5 -mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+            发送邮件
+        </button>
+        <button @click="activeTab = 'tasks'" class="tab-btn" :class="activeTab === 'tasks' ? 'active' : ''">
+            <svg class="w-4 h-4 inline-block mr-1.5 -mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+            发送任务
+        </button>
+        <button @click="activeTab = 'records'; loadRecords();" class="tab-btn" :class="activeTab === 'records' ? 'active' : ''">
+            <svg class="w-4 h-4 inline-block mr-1.5 -mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            发送记录
+        </button>
+        <div class="flex-1"></div>
+        <button @click="showSmtpModal = true" class="px-4 py-2 text-sm text-dark-600 hover:bg-dark-50 rounded-xl border border-dark-200 hover:border-brand-300 transition-all flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            SMTP设置
+        </button>
+    </div>
+
+    <!-- SMTP 配置状态指示 -->
+    <div x-show="!smtpConfigured" x-transition class="mb-4 px-4 py-3 bg-amber-50 border border-amber-200 rounded-xl flex items-center gap-3">
+        <svg class="w-5 h-5 text-amber-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/></svg>
+        <span class="text-sm text-amber-700">SMTP服务器未配置，邮件将无法发送。请点击右上角"SMTP设置"进行配置。</span>
+        <button @click="showSmtpModal = true" class="text-sm text-amber-700 underline font-medium hover:text-amber-900">立即配置</button>
+    </div>
+
+    <!-- ==================== 邮件模板 Tab ==================== -->
+    <div x-show="activeTab === 'templates'" x-transition>
+        <div class="flex items-center justify-between mb-5">
+            <p class="text-sm text-dark-400">共 <strong class="text-dark-700" x-text="templates.length"></strong> 个邮件模板</p>
+            <button @click="openTemplateModal()" class="btn-gradient flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+                新建模板
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            <template x-for="tpl in templates" :key="tpl.id">
+                <div class="bg-white rounded-2xl shadow-sm border border-dark-100 hover:shadow-md hover:border-brand-200 transition-all group cursor-pointer">
+                    <div class="p-5">
+                        <div class="flex items-start justify-between mb-3">
+                            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center shadow-sm">
+                                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                            </div>
+                            <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <button @click="openTemplateModal(tpl)" class="p-1.5 rounded-lg hover:bg-dark-50 text-dark-400 hover:text-brand-500" title="编辑">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                                </button>
+                                <button @click="deleteTemplate(tpl.id, tpl.name)" class="p-1.5 rounded-lg hover:bg-dark-50 text-dark-400 hover:text-red-500" title="删除">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                </button>
+                                <button @click="selectTemplate(tpl); activeTab = 'send';" class="p-1.5 rounded-lg hover:bg-dark-50 text-dark-400 hover:text-emerald-500" title="使用此模板">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <h4 class="text-sm font-semibold text-dark-800 mb-1" x-text="tpl.name"></h4>
+                        <p class="text-xs text-dark-400 mb-3">主题: <span class="text-dark-600" x-text="tpl.subject"></span></p>
+                        <p class="text-xs text-dark-400 line-clamp-3 leading-relaxed" x-text="tpl.body"></p>
+                    </div>
+                    <div class="px-5 py-3 bg-dark-50/50 border-t border-dark-100 flex items-center justify-between">
+                        <span class="text-xs text-dark-400" x-text="tpl.created_at"></span>
+                        <button @click="selectTemplate(tpl); activeTab = 'send';" class="text-xs text-brand-500 hover:text-brand-700 font-medium">使用此模板</button>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </div>
+
+    <!-- ==================== 发送邮件 Tab ==================== -->
+    <div x-show="activeTab === 'send'" x-transition>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <!-- 左侧：收件人列表 -->
+            <div class="lg:col-span-1 bg-white rounded-2xl shadow-sm border border-dark-100 p-5">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-sm font-semibold text-dark-800">选择收件人</h3>
+                    <label class="flex items-center gap-2 text-xs text-dark-400">
+                        <input type="checkbox" @change="toggleAllLeads($event)" class="w-3.5 h-3.5 rounded">
+                        全选
+                    </label>
+                </div>
+                <div class="mb-3">
+                    <input type="text" x-model="searchEmail" placeholder="搜索企业名称..." class="w-full px-3 py-2 text-sm border border-dark-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                </div>
+                <div class="space-y-2 max-h-[400px] overflow-y-auto">
+                    <template x-for="lead in filteredLeadsWithEmail()" :key="lead.id">
+                        <div class="flex items-center gap-3 p-2 rounded-lg hover:bg-dark-50 transition-colors cursor-pointer" :class="selectedLeads.includes(lead.id) ? 'bg-brand-50 border border-brand-200' : 'border border-transparent'">
+                            <input type="checkbox" :checked="selectedLeads.includes(lead.id)" @change="toggleLead(lead.id)" class="w-4 h-4 rounded">
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-medium text-dark-800 truncate" x-text="lead.name"></p>
+                                <p class="text-xs text-brand-500 truncate" x-text="lead.email"></p>
+                            </div>
+                            <span x-show="lead.is_core" class="px-1.5 py-0.5 bg-brand-50 text-brand-600 text-xs rounded-full">核心</span>
+                        </div>
+                    </template>
+                    <div x-show="leadsWithEmail.length === 0" class="text-center py-8 text-dark-400 text-sm">
+                        暂无可发送邮件的线索
+                    </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-dark-100 text-xs text-dark-400">
+                    已选择 <strong class="text-brand-600" x-text="selectedLeads.length"></strong> 个收件人
+                </div>
+            </div>
+
+            <!-- 右侧：邮件编辑 -->
+            <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-dark-100 p-5">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-sm font-semibold text-dark-800">编写邮件</h3>
+                    <select x-model="selectedTemplateId" @change="applyTemplate()" class="px-3 py-1.5 text-sm border border-dark-200 rounded-lg focus:outline-none">
+                        <option value="">选择模板</option>
+                        <template x-for="tpl in templates" :key="tpl.id">
+                            <option :value="tpl.id" x-text="tpl.name"></option>
+                        </template>
+                    </select>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-medium text-dark-600 mb-1.5">收件人</label>
+                        <div class="px-4 py-2.5 bg-dark-50 border border-dark-200 rounded-xl text-sm text-dark-600">
+                            <span x-text="selectedLeads.length > 0 ? selectedLeads.map(id => leadsWithEmail.find(l => l.id === id)?.email).join(', ') : '请选择收件人'"></span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-dark-600 mb-1.5">主题</label>
+                        <input type="text" x-model="emailSubject" placeholder="请输入邮件主题" class="w-full px-4 py-2.5 border border-dark-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-dark-600 mb-1.5">正文</label>
+                        <textarea x-model="emailBody" rows="10" placeholder="请输入邮件正文内容（支持HTML）" class="w-full px-4 py-2.5 border border-dark-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-400 resize-none"></textarea>
+                    </div>
+
+                    <!-- 发送进度 -->
+                    <div x-show="batchProgress.show" x-transition class="bg-dark-50 rounded-xl p-4">
+                        <div class="flex items-center justify-between text-xs text-dark-400 mb-2">
+                            <span>发送进度</span>
+                            <span><span class="font-medium text-dark-700" x-text="batchProgress.sent"></span> / <span x-text="batchProgress.total"></span></span>
+                        </div>
+                        <div class="h-2 bg-dark-200 rounded-full overflow-hidden">
+                            <div class="h-full rounded-full bg-gradient-to-r from-brand-400 to-brand-600 transition-all" :style="`width: ${batchProgress.total ? (batchProgress.sent / batchProgress.total * 100) : 0}%`"></div>
+                        </div>
+                        <p x-show="batchProgress.message" class="text-xs text-dark-500 mt-2" x-text="batchProgress.message"></p>
+                    </div>
+
+                    <div class="flex justify-end gap-3 pt-2">
+                        <button @click="clearEmail()" class="px-5 py-2.5 text-sm text-dark-600 hover:bg-dark-50 rounded-xl transition-colors">清空</button>
+                        <button @click="sendEmail()" :disabled="selectedLeads.length === 0 || !emailSubject || sending" class="btn-gradient flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                            <svg x-show="sending" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                            <span x-text="sending ? '发送中...' : '发送邮件'"></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 发送任务 Tab ==================== -->
+    <div x-show="activeTab === 'tasks'" x-transition>
+        <div class="flex items-center justify-between mb-5">
+            <p class="text-sm text-dark-400">共 <strong class="text-dark-700" x-text="tasks.length"></strong> 个发送任务</p>
+            <button @click="activeTab = 'send'" class="px-4 py-2 text-sm text-brand-500 hover:bg-brand-50 rounded-xl border border-brand-200 transition-all flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+                新建任务
+            </button>
+        </div>
+
+        <div class="space-y-4">
+            <template x-for="task in tasks" :key="task.id">
+                <div class="bg-white rounded-2xl shadow-sm border border-dark-100 hover:border-brand-200 transition-all p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-3">
+                            <h4 class="text-sm font-semibold text-dark-800" x-text="task.template_name"></h4>
+                            <span class="status-pill" :class="{
+                                'pill-green': task.status === '已完成',
+                                'pill-blue': task.status === '发送中',
+                                'pill-yellow': task.status === '待发送'
+                            }"><span class="dot"></span><span x-text="task.status"></span></span>
+                        </div>
+                        <span class="text-xs text-dark-400" x-text="task.created_at"></span>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <div class="flex-1">
+                            <div class="flex items-center justify-between text-xs text-dark-400 mb-1">
+                                <span>发送进度</span>
+                                <span><span class="font-medium text-dark-700" x-text="task.sent_count"></span> / <span x-text="task.target_count"></span></span>
+                            </div>
+                            <div class="h-2 bg-dark-100 rounded-full overflow-hidden">
+                                <div class="h-full rounded-full progress-bar transition-all" :class="{
+                                    'bg-gradient-to-r from-brand-400 to-brand-600': task.status === '发送中',
+                                    'bg-gradient-to-r from-emerald-400 to-emerald-600': task.status === '已完成',
+                                    'bg-gradient-to-r from-amber-400 to-amber-500': task.status === '待发送'
+                                }" :style="`width: ${task.target_count ? (task.sent_count / task.target_count * 100) : 0}%`"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </template>
+            <div x-show="tasks.length === 0" class="text-center py-12 text-dark-400 text-sm">
+                暂无发送任务
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 发送记录 Tab ==================== -->
+    <div x-show="activeTab === 'records'" x-transition>
+        <div class="bg-white rounded-2xl shadow-sm border border-dark-100 overflow-hidden">
+            <table class="w-full">
+                <thead>
+                    <tr class="bg-dark-50/80">
+                        <th class="px-5 py-3 text-left text-xs font-semibold text-dark-500 uppercase">企业名称</th>
+                        <th class="px-5 py-3 text-left text-xs font-semibold text-dark-500 uppercase">收件人</th>
+                        <th class="px-5 py-3 text-left text-xs font-semibold text-dark-500 uppercase">主题</th>
+                        <th class="px-5 py-3 text-left text-xs font-semibold text-dark-500 uppercase">发送时间</th>
+                        <th class="px-5 py-3 text-left text-xs font-semibold text-dark-500 uppercase">状态</th>
+                        <th class="px-5 py-3 text-left text-xs font-semibold text-dark-500 uppercase">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="r in records" :key="r.id">
+                        <tr class="data-row border-t border-dark-50">
+                            <td class="px-5 py-3 font-medium text-sm text-dark-800" x-text="r.company_name"></td>
+                            <td class="px-5 py-3 text-sm text-dark-500 font-mono" x-text="r.recipient"></td>
+                            <td class="px-5 py-3 text-sm text-dark-500 max-w-[200px] truncate" x-text="r.subject || '-'"></td>
+                            <td class="px-5 py-3 text-sm text-dark-400" x-text="r.sent_at"></td>
+                            <td class="px-5 py-3">
+                                <span class="status-pill" :class="{
+                                    'pill-green': r.status === '已回复',
+                                    'pill-blue': r.status === '已打开',
+                                    'pill-gray': r.status === '已发送',
+                                    'pill-red': r.status === '发送失败'
+                                }"><span class="dot"></span><span x-text="r.status"></span></span>
+                                <p x-show="r.status === '发送失败' && r.error_message" class="text-xs text-red-400 mt-0.5" x-text="r.error_message"></p>
+                            </td>
+                            <td class="px-5 py-3">
+                                <button x-show="r.status === '发送失败'" @click="retryRecord(r.id)" class="text-xs text-brand-500 hover:text-brand-700 font-medium hover:underline">重试</button>
+                                <span x-show="r.status !== '发送失败'" class="text-xs text-dark-300">-</span>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+            <div x-show="records.length === 0" class="text-center py-12 text-dark-400 text-sm">
+                暂无发送记录
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SMTP 设置弹窗 ==================== -->
+    <div x-show="showSmtpModal" x-transition.opacity class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" @click.self="showSmtpModal = false">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg" @click.stop>
+            <div class="flex items-center justify-between p-5 border-b border-dark-100">
+                <h3 class="text-base font-semibold text-dark-800">SMTP 服务器设置</h3>
+                <button @click="showSmtpModal = false" class="p-1 hover:bg-dark-50 rounded-lg">
+                    <svg class="w-5 h-5 text-dark-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-dark-600 mb-1.5">SMTP 服务器地址</label>
+                    <input type="text" x-model="smtpForm.host" placeholder="例如: smtp.qq.com" class="w-full px-4 py-2.5 border border-dark-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-dark-600 mb-1.5">端口</label>
+                        <input type="number" x-model="smtpForm.port" placeholder="587" class="w-full px-4 py-2.5 border border-dark-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-dark-600 mb-1.5">加密方式</label>
+                        <select x-model="smtpForm.use_tls" class="w-full px-4 py-2.5 border border-dark-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                            <option :value="true">STARTTLS</option>
+                            <option :value="false">无加密</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-dark-600 mb-1.5">发件人邮箱（账号）</label>
+                    <input type="text" x-model="smtpForm.username" placeholder="your_email@qq.com" class="w-full px-4 py-2.5 border border-dark-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-dark-600 mb-1.5">授权码 / 密码</label>
+                    <input type="password" x-model="smtpForm.password" placeholder="请输入SMTP授权码" class="w-full px-4 py-2.5 border border-dark-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                    <p class="mt-1 text-xs text-dark-400">QQ邮箱需使用授权码，非登录密码</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-dark-600 mb-1.5">发件人显示名称</label>
+                    <input type="text" x-model="smtpForm.sender_name" placeholder="例如: 企业服务团队" class="w-full px-4 py-2.5 border border-dark-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                </div>
+                <!-- 测试连接结果 -->
+                <div x-show="smtpTestResult" x-transition class="p-3 rounded-xl text-sm" :class="smtpTestResult?.success ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'">
+                    <span x-text="smtpTestResult?.message"></span>
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-3 p-5 border-t border-dark-100">
+                <button @click="testSmtp()" :disabled="smtpTesting" class="px-4 py-2.5 text-sm text-dark-600 hover:bg-dark-50 rounded-xl border border-dark-200 transition-colors flex items-center gap-1.5">
+                    <svg x-show="smtpTesting" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                    测试连接
+                </button>
+                <button @click="saveSmtp()" :disabled="smtpSaving" class="btn-gradient flex items-center gap-2 disabled:opacity-50">
+                    <svg x-show="smtpSaving" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                    保存配置
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 模板编辑弹窗 ==================== -->
+    <div x-show="showTemplateModal" x-transition.opacity class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" @click.self="showTemplateModal = false">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg" @click.stop>
+            <div class="flex items-center justify-between p-5 border-b border-dark-100">
+                <h3 class="text-base font-semibold text-dark-800" x-text="templateForm.id ? '编辑模板' : '新建模板'"></h3>
+                <button @click="showTemplateModal = false" class="p-1 hover:bg-dark-50 rounded-lg">
+                    <svg class="w-5 h-5 text-dark-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-dark-600 mb-1.5">模板名称</label>
+                    <input type="text" x-model="templateForm.name" placeholder="例如: 商务合作邀请" class="w-full px-4 py-2.5 border border-dark-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-dark-600 mb-1.5">邮件主题</label>
+                    <input type="text" x-model="templateForm.subject" placeholder="例如: 关于AI数据服务合作邀请" class="w-full px-4 py-2.5 border border-dark-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-dark-600 mb-1.5">邮件正文（支持HTML）</label>
+                    <textarea x-model="templateForm.body" rows="10" placeholder="请输入邮件正文内容..." class="w-full px-4 py-2.5 border border-dark-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 resize-none"></textarea>
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-3 p-5 border-t border-dark-100">
+                <button @click="showTemplateModal = false" class="px-5 py-2.5 text-sm text-dark-600 hover:bg-dark-50 rounded-xl transition-colors">取消</button>
+                <button @click="saveTemplate()" class="btn-gradient">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function emailApp() {
+    return {
+        activeTab: 'templates',
+        templates: {{ templates | tojson }},
+        tasks: {{ tasks | tojson }},
+        records: {{ records | tojson }},
+        leadsWithEmail: [],
+        selectedLeads: [],
+        searchEmail: '',
+        selectedTemplateId: '',
+        emailSubject: '',
+        emailBody: '',
+        sending: false,
+        smtpConfigured: true,
+
+        // SMTP弹窗
+        showSmtpModal: false,
+        smtpForm: { host: 'smtp.qq.com', port: 587, username: '', password: '', sender_name: '', use_tls: true },
+        smtpTesting: false,
+        smtpSaving: false,
+        smtpTestResult: null,
+
+        // 模板弹窗
+        showTemplateModal: false,
+        templateForm: { id: null, name: '', subject: '', body: '' },
+
+        // 批量发送进度
+        batchProgress: { show: false, sent: 0, total: 0, message: '' },
+        batchPollTimer: null,
+
+        init() {
+            this.checkSmtpConfig();
+        },
+
+        // ========== SMTP ==========
+        async checkSmtpConfig() {
+            try {
+                const resp = await fetch('/api/smtp/config');
+                const data = await resp.json();
+                this.smtpConfigured = !!(data.success && data.data);
+                if (data.data) {
+                    this.smtpForm.host = data.data.host || 'smtp.qq.com';
+                    this.smtpForm.port = data.data.port || 587;
+                    this.smtpForm.username = data.data.username || '';
+                    this.smtpForm.password = '';  // 不回填密码，由用户手动输入
+                    this.smtpForm.sender_name = data.data.sender_name || '';
+                    this.smtpForm.use_tls = data.data.use_tls !== false;
+                }
+            } catch (e) {
+                this.smtpConfigured = false;
+            }
+        },
+
+        async testSmtp() {
+            this.smtpTesting = true;
+            this.smtpTestResult = null;
+            try {
+                const resp = await fetch('/api/smtp/test', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(this.smtpForm)
+                });
+                this.smtpTestResult = await resp.json();
+            } catch (e) {
+                this.smtpTestResult = { success: false, message: '请求失败' };
+            } finally {
+                this.smtpTesting = false;
+            }
+        },
+
+        async saveSmtp() {
+            this.smtpSaving = true;
+            try {
+                const resp = await fetch('/api/smtp/config', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(this.smtpForm)
+                });
+                const data = await resp.json();
+                if (data.success) {
+                    this.smtpConfigured = true;
+                    this.showSmtpModal = false;
+                    this.smtpTestResult = null;
+                } else {
+                    alert(data.message || '保存失败');
+                }
+            } catch (e) {
+                alert('保存失败');
+            } finally {
+                this.smtpSaving = false;
+            }
+        },
+
+        // ========== 收件人 ==========
+        loadLeadsWithEmail() {
+            if (this.leadsWithEmail.length > 0) return;
+            fetch('/api/leads/with-email')
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        this.leadsWithEmail = data.data;
+                    }
+                });
+        },
+
+        filteredLeadsWithEmail() {
+            if (!this.searchEmail) return this.leadsWithEmail;
+            const keyword = this.searchEmail.toLowerCase();
+            return this.leadsWithEmail.filter(l =>
+                l.name.toLowerCase().includes(keyword) ||
+                l.email.toLowerCase().includes(keyword)
+            );
+        },
+
+        toggleLead(id) {
+            const idx = this.selectedLeads.indexOf(id);
+            if (idx > -1) {
+                this.selectedLeads.splice(idx, 1);
+            } else {
+                this.selectedLeads.push(id);
+            }
+        },
+
+        toggleAllLeads(e) {
+            if (e.target.checked) {
+                this.selectedLeads = this.filteredLeadsWithEmail().map(l => l.id);
+            } else {
+                this.selectedLeads = [];
+            }
+        },
+
+        // ========== 模板 ==========
+        selectTemplate(tpl) {
+            this.selectedTemplateId = tpl.id;
+            this.emailSubject = tpl.subject;
+            this.emailBody = tpl.body;
+        },
+
+        applyTemplate() {
+            if (!this.selectedTemplateId) return;
+            const tpl = this.templates.find(t => t.id == this.selectedTemplateId);
+            if (tpl) {
+                this.emailSubject = tpl.subject;
+                this.emailBody = tpl.body;
+            }
+        },
+
+        openTemplateModal(tpl = null) {
+            if (tpl) {
+                this.templateForm = { id: tpl.id, name: tpl.name, subject: tpl.subject, body: tpl.body };
+            } else {
+                this.templateForm = { id: null, name: '', subject: '', body: '' };
+            }
+            this.showTemplateModal = true;
+        },
+
+        async saveTemplate() {
+            const { id, name, subject, body } = this.templateForm;
+            if (!name.trim() || !subject.trim()) {
+                alert('模板名称和主题不能为空');
+                return;
+            }
+
+            let url = '/api/email/templates';
+            let method = 'POST';
+            if (id) {
+                url = `/api/email/templates/${id}`;
+                method = 'PUT';
+            }
+
+            try {
+                const resp = await fetch(url, {
+                    method,
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ name, subject, body })
+                });
+                const data = await resp.json();
+                if (data.success) {
+                    this.showTemplateModal = false;
+                    await this.refreshTemplates();
+                } else {
+                    alert(data.message || '保存失败');
+                }
+            } catch (e) {
+                alert('保存失败');
+            }
+        },
+
+        async deleteTemplate(id, name) {
+            if (!confirm(`确定要删除模板"${name}"吗？`)) return;
+            try {
+                const resp = await fetch(`/api/email/templates/${id}`, { method: 'DELETE' });
+                const data = await resp.json();
+                if (data.success) {
+                    await this.refreshTemplates();
+                } else {
+                    alert(data.message || '删除失败');
+                }
+            } catch (e) {
+                alert('删除失败');
+            }
+        },
+
+        async refreshTemplates() {
+            const resp = await fetch('/api/email/templates');
+            const data = await resp.json();
+            if (data.success) {
+                this.templates = data.data;
+            }
+        },
+
+        // ========== 发送邮件 ==========
+        clearEmail() {
+            this.emailSubject = '';
+            this.emailBody = '';
+            this.selectedLeads = [];
+            this.selectedTemplateId = '';
+        },
+
+        async sendEmail() {
+            if (this.selectedLeads.length === 0 || !this.emailSubject) return;
+
+            this.sending = true;
+            this.batchProgress = { show: true, sent: 0, total: this.selectedLeads.length, message: '正在发送...' };
+
+            try {
+                if (this.selectedLeads.length === 1) {
+                    // 单封发送
+                    const recipient = this.leadsWithEmail.find(l => l.id === this.selectedLeads[0]);
+                    const resp = await fetch('/api/email/send', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({
+                            to: recipient.email,
+                            subject: this.emailSubject,
+                            body: this.emailBody,
+                            company_name: recipient.name
+                        })
+                    });
+                    const data = await resp.json();
+                    this.batchProgress.sent = 1;
+                    if (data.success) {
+                        this.batchProgress.message = '发送成功！';
+                        this.sending = false;
+                    } else {
+                        this.batchProgress.message = `发送失败: ${data.message}`;
+                    }
+                } else {
+                    // 批量发送
+                    const resp = await fetch('/api/email/send-batch', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({
+                            lead_ids: this.selectedLeads,
+                            subject: this.emailSubject,
+                            body: this.emailBody,
+                            template_id: this.selectedTemplateId || 0
+                        })
+                    });
+                    const data = await resp.json();
+                    if (data.success && data.task_id) {
+                        // 轮询任务进度
+                        this.pollBatchProgress(data.task_id, data.total);
+                    } else {
+                        this.batchProgress.message = data.message || '发送失败';
+                        this.sending = false;
+                    }
+                }
+            } catch (error) {
+                this.batchProgress.message = '发送请求失败，请检查网络';
+                this.sending = false;
+            }
+        },
+
+        pollBatchProgress(taskId, total) {
+            if (this.batchPollTimer) clearInterval(this.batchPollTimer);
+            this.batchPollTimer = setInterval(async () => {
+                try {
+                    const resp = await fetch(`/api/email/tasks/${taskId}`);
+                    const data = await resp.json();
+                    if (data.success && data.data) {
+                        this.batchProgress.sent = data.data.sent_count;
+                        this.batchProgress.total = data.data.target_count;
+                        if (data.data.status === '已完成') {
+                            clearInterval(this.batchPollTimer);
+                            this.batchProgress.message = `全部发送完成！成功 ${data.data.sent_count} 封`;
+                            this.sending = false;
+                            await this.refreshTasks();
+                        } else if (data.data.status === '发送中') {
+                            this.batchProgress.message = `正在发送... ${data.data.sent_count}/${data.data.target_count}`;
+                        }
+                    }
+                } catch (e) {
+                    // 忽略轮询错误
+                }
+            }, 2000);
+        },
+
+        // ========== 任务/记录 ==========
+        async refreshTasks() {
+            const resp = await fetch('/api/email/tasks');
+            const data = await resp.json();
+            if (data.success) {
+                this.tasks = data.data;
+            }
+        },
+
+        async loadRecords() {
+            const resp = await fetch('/api/email/records');
+            const data = await resp.json();
+            if (data.success) {
+                this.records = data.data;
+            }
+        },
+
+        async retryRecord(recordId) {
+            try {
+                const resp = await fetch(`/api/email/retry/${recordId}`, { method: 'POST' });
+                const data = await resp.json();
+                if (data.success) {
+                    alert('重试发送成功！');
+                    await this.loadRecords();
+                } else {
+                    alert(`重试失败: ${data.message}`);
+                }
+            } catch (e) {
+                alert('重试请求失败');
+            }
+        }
+    }
+}
+</script>
+{% endblock %}

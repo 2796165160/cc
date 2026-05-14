@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+
+{% block title %}官网匹配 & 邮箱提取 - 企业线索挖掘管理平台{% endblock %}
+{% block breadcrumb %}官网 & 邮箱{% endblock %}
+
+{% block content %}
+<div x-data="websiteApp()" class="animate-fade-in-up">
+    <!-- Tab 切换 -->
+    <div class="flex items-center gap-2 mb-5">
+        <button @click="activeTab = 'website'" class="tab-btn" :class="activeTab === 'website' ? 'active' : ''">
+            <svg class="w-4 h-4 inline-block mr-1.5 -mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/></svg>
+            官网匹配
+        </button>
+        <button @click="activeTab = 'email'" class="tab-btn" :class="activeTab === 'email' ? 'active' : ''">
+            <svg class="w-4 h-4 inline-block mr-1.5 -mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+            邮箱提取
+        </button>
+    </div>
+
+    <!-- 官网匹配 Tab -->
+    <div x-show="activeTab === 'website'" x-transition>
+        <!-- 统计条 -->
+        <div class="grid grid-cols-3 gap-4 mb-5">
+            <div class="bg-white rounded-xl p-4 border border-dark-100 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                </div>
+                <div>
+                    <p class="text-lg font-bold text-dark-800" x-text="matches.filter(m=>m.status==='已匹配').length"></p>
+                    <p class="text-xs text-dark-400">已匹配</p>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-dark-100 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+                <div>
+                    <p class="text-lg font-bold text-dark-800" x-text="matches.filter(m=>m.status==='未匹配').length"></p>
+                    <p class="text-xs text-dark-400">未匹配</p>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-dark-100 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-red-100 text-red-600 flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/></svg>
+                </div>
+                <div>
+                    <p class="text-lg font-bold text-dark-800">0</p>
+                    <p class="text-xs text-dark-400">匹配失败</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 操作栏 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-dark-100 mb-5 p-4 flex items-center gap-3">
+            <div class="relative flex-1 max-w-sm">
+                <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                <input type="text" x-model="websiteSearch" placeholder="搜索企业名称..." class="w-full pl-10 pr-4 py-2 bg-dark-50 border border-dark-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+            </div>
+            <select x-model="websiteStatusFilter" class="px-3 py-2 bg-dark-50 border border-dark-200 rounded-xl text-sm focus:outline-none">
+                <option value="">全部状态</option>
+                <option value="已匹配">已匹配</option>
+                <option value="未匹配">未匹配</option>
+            </select>
+            <div class="flex-1"></div>
+            <button @click="batchMatch()" class="btn-gradient flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                批量匹配
+            </button>
+        </div>
+
+        <!-- 匹配结果表格 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-dark-100 overflow-hidden">
+            <table class="w-full">
+                <thead>
+                    <tr class="bg-dark-50/80">
+                        <th class="px-5 py-3 text-left text-xs font-semibold text-dark-500 uppercase">企业名称</th>
+                        <th class="px-5 py-3 text-left text-xs font-semibold text-dark-500 uppercase">官网地址</th>
+                        <th class="px-5 py-3 text-left text-xs font-semibold text-dark-500 uppercase">匹配状态</th>
+                        <th class="px-5 py-3 text-left text-xs font-semibold text-dark-500 uppercase">匹配日期</th>
+                        <th class="px-5 py-3 text-center text-xs font-semibold text-dark-500 uppercase">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="m in filteredMatches()" :key="m.id">
+                        <tr class="data-row border-t border-dark-50">
+                            <td class="px-5 py-3 font-medium text-sm text-dark-800" x-text="m.name"></td>
+                            <td class="px-5 py-3">
+                                <template x-if="m.website">
+                                    <a :href="m.website.startsWith('http') ? m.website : 'https://' + m.website" target="_blank" rel="noopener noreferrer" class="text-brand-500 text-sm hover:underline cursor-pointer" x-text="m.website"></a>
+                                </template>
+                                <template x-if="!m.website">
+                                    <span class="text-dark-300 text-sm">-</span>
+                                </template>
+                            </td>
+                            <td class="px-5 py-3">
+                                <span x-show="m.status === '已匹配'" class="status-pill pill-green"><span class="dot"></span>已匹配</span>
+                                <span x-show="m.status === '未匹配'" class="status-pill pill-yellow"><span class="dot"></span>未匹配</span>
+                            </td>
+                            <td class="px-5 py-3 text-sm text-dark-400" x-text="m.matched_at"></td>
+                            <td class="px-5 py-3 text-center">
+                                <button x-show="m.status === '未匹配'" @click="rematch(m)" class="text-brand-500 hover:text-brand-700 text-sm font-medium">重新匹配</button>
+                                <button x-show="m.status === '已匹配'" @click="showWebsite(m)" class="text-emerald-500 hover:text-emerald-700 text-sm font-medium">查看</button>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 邮箱提取 Tab -->
+    <div x-show="activeTab === 'email'" x-transition>
+        <!-- 统计条 -->
+        <div class="grid grid-cols-3 gap-4 mb-5">
+            <div class="bg-white rounded-xl p-4 border border-dark-100 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8"/></svg>
+                </div>
+                <div>
+                    <p class="text-lg font-bold text-dark-800" x-text="emails.length"></p>
+                    <p class="text-xs text-dark-400">已提取邮箱</p>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-dark-100 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+                <div>
+                    <p class="text-lg font-bold text-dark-800" x-text="emails.filter(e=>e.verified).length"></p>
+                    <p class="text-xs text-dark-400">已验证</p>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-dark-100 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                </div>
+                <div>
+                    <p class="text-lg font-bold text-dark-800" x-text="new Set(emails.map(e=>e.company_name)).size"></p>
+                    <p class="text-xs text-dark-400">覆盖企业</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 操作栏 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-dark-100 mb-5 p-4 flex items-center gap-3">
+            <div class="relative flex-1 max-w-sm">
+                <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                <input type="text" x-model="emailSearch" placeholder="搜索企业名称或邮箱..." class="w-full pl-10 pr-4 py-2 bg-dark-50 border border-dark-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+            </div>
+            <select x-model="emailTypeFilter" class="px-3 py-2 bg-dark-50 border border-dark-200 rounded-xl text-sm focus:outline-none">
+                <option value="">全部类型</option>
+                <option value="商务">商务</option>
+                <option value="HR">HR</option>
+                <option value="技术">技术</option>
+            </select>
+            <div class="flex-1"></div>
+            <button @click="batchExtract()" class="btn-gradient flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                批量提取
+            </button>
+        </div>
+
+        <!-- 邮箱提取结果表格 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-dark-100 overflow-hidden">
+            <table class="w-full">
+                <thead>
+                    <tr class="bg-dark-50/80">
+                        <th class="px-5 py-3 text-left text-xs font-semibold text-dark-500 uppercase">企业名称</th>
+                        <th class="px-5 py-3 text-left text-xs font-semibold text-dark-500 uppercase">邮箱</th>
+                        <th class="px-5 py-3 text-left text-xs font-semibold text-dark-500 uppercase">类型</th>
+                        <th class="px-5 py-3 text-left text-xs font-semibold text-dark-500 uppercase">来源页面</th>
+                        <th class="px-5 py-3 text-left text-xs font-semibold text-dark-500 uppercase">验证状态</th>
+                        <th class="px-5 py-3 text-center text-xs font-semibold text-dark-500 uppercase">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="e in filteredEmails()" :key="e.id">
+                        <tr class="data-row border-t border-dark-50">
+                            <td class="px-5 py-3 font-medium text-sm text-dark-800" x-text="e.company_name"></td>
+                            <td class="px-5 py-3 text-sm text-brand-600 font-mono" x-text="e.email"></td>
+                            <td class="px-5 py-3">
+                                <span class="tag" :class="{
+                                    'email-business': e.email_type === '商务',
+                                    'email-hr': e.email_type === 'HR',
+                                    'email-tech': e.email_type === '技术'
+                                }" x-text="e.email_type"></span>
+                            </td>
+                            <td class="px-5 py-3 text-sm text-dark-500" x-text="e.source_page"></td>
+                            <td class="px-5 py-3">
+                                <span x-show="e.verified" class="status-pill pill-green"><span class="dot"></span>已验证</span>
+                                <span x-show="!e.verified" class="status-pill pill-yellow"><span class="dot"></span>待验证</span>
+                            </td>
+                            <td class="px-5 py-3 text-center">
+                                <button @click="sendEmail(e)" class="text-brand-500 hover:text-brand-700 text-sm font-medium">发邮件</button>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function websiteApp() {
+    return {
+        activeTab: 'website',
+        matches: {{ matches | tojson }},
+        emails: {{ emails | tojson }},
+        websiteSearch: '',
+        websiteStatusFilter: '',
+        emailSearch: '',
+        emailTypeFilter: '',
+
+        filteredMatches() {
+            return this.matches.filter(m => {
+                if (this.websiteSearch && !m.name.includes(this.websiteSearch)) return false;
+                if (this.websiteStatusFilter && m.status !== this.websiteStatusFilter) return false;
+                return true;
+            });
+        },
+        filteredEmails() {
+            return this.emails.filter(e => {
+                if (this.emailSearch && !e.company_name.includes(this.emailSearch) && !e.email.includes(this.emailSearch)) return false;
+                if (this.emailTypeFilter && e.email_type !== this.emailTypeFilter) return false;
+                return true;
+            });
+        },
+        async batchMatch() {
+            if (!confirm('确定要批量匹配官网吗？')) return;
+            try {
+                const resp = await fetch('/api/website/match-batch', {method: 'POST'});
+                const data = await resp.json();
+                if (data.success) {
+                    alert(data.message);
+                    location.reload();
+                } else {
+                    alert(data.message || '匹配失败');
+                }
+            } catch (e) { alert('请求失败'); }
+        },
+        async rematch(m) {
+            const website = prompt('请输入官网地址：', m.website || '');
+            if (website === null) return;
+            try {
+                const resp = await fetch(`/api/website/rematch/${m.id}`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({website})
+                });
+                const data = await resp.json();
+                if (data.success) {
+                    m.website = data.website;
+                    m.status = '已匹配';
+                } else {
+                    alert(data.message || '匹配失败');
+                }
+            } catch (e) { alert('请求失败'); }
+        },
+        showWebsite(m) {
+            if (m.website) {
+                const url = m.website.startsWith('http') ? m.website : 'https://' + m.website;
+                window.open(url, '_blank');
+            }
+        },
+        async batchExtract() {
+            if (!confirm('确定要批量提取邮箱吗？')) return;
+            try {
+                const resp = await fetch('/api/website/extract-batch', {method: 'POST'});
+                const data = await resp.json();
+                if (data.success) {
+                    alert(data.message);
+                    location.reload();
+                } else {
+                    alert(data.message || '提取失败');
+                }
+            } catch (e) { alert('请求失败'); }
+        },
+        sendEmail(e) {
+            window.location.href = `/email`;
+        }
+    }
+}
+</script>
+{% endblock %}
